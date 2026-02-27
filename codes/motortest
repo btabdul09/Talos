@@ -1,0 +1,106 @@
+#define motorL1 25
+#define motorL2 26
+#define motorL_PWM 27
+
+#define motorR1 33
+#define motorR2 32
+#define motorR_PWM 14
+
+#define STBY 13
+
+
+const int pwmFreq = 20000;      // 20 kHz
+const int pwmResolution = 8;    // 8-bit (0-255)
+
+const int pwmChannelL = 0;
+const int pwmChannelR = 1;
+
+const int MaxSpeed = 100;   // %
+const int MinSpeed = -100;  // %
+
+
+void setup() {
+
+  pinMode(motorL1, OUTPUT);
+  pinMode(motorL2, OUTPUT);
+  pinMode(motorR1, OUTPUT);
+  pinMode(motorR2, OUTPUT);
+  pinMode(STBY, OUTPUT);
+
+  digitalWrite(STBY, HIGH);   // Enable driver
+
+  ledcSetup(pwmChannelL, pwmFreq, pwmResolution);
+  ledcAttachPin(motorL_PWM, pwmChannelL);
+
+  ledcSetup(pwmChannelR, pwmFreq, pwmResolution);
+  ledcAttachPin(motorR_PWM, pwmChannelR);
+}
+
+void setMotor(int pin1, int pin2, int pwmChannel, int speed) {
+
+  // Clamp speed
+  if (speed > MaxSpeed) speed = MaxSpeed;
+  if (speed < MinSpeed) speed = MinSpeed;
+
+  int pwm = abs(speed) * 255 / 100;  // Convert -100..100 → 0..255
+
+  if (speed > 0) {
+    digitalWrite(pin1, HIGH);
+    digitalWrite(pin2, LOW);
+  }
+  else if (speed < 0) {
+    digitalWrite(pin1, LOW);
+    digitalWrite(pin2, HIGH);
+  }
+  else {
+    digitalWrite(pin1, LOW);
+    digitalWrite(pin2, LOW);
+    pwm = 0;
+  }
+
+  ledcWrite(pwmChannel, pwm);
+}
+
+
+void moveForward(int speed) {
+  setMotor(motorL1, motorL2, pwmChannelL, speed);
+  setMotor(motorR1, motorR2, pwmChannelR, speed);
+}
+
+void moveBackward(int speed) {
+  setMotor(motorL1, motorL2, pwmChannelL, -speed);
+  setMotor(motorR1, motorR2, pwmChannelR, -speed);
+}
+
+void turnLeft(int speed) {
+  setMotor(motorL1, motorL2, pwmChannelL, -speed);
+  setMotor(motorR1, motorR2, pwmChannelR, speed);
+}
+
+void turnRight(int speed) {
+  setMotor(motorL1, motorL2, pwmChannelL, speed);
+  setMotor(motorR1, motorR2, pwmChannelR, -speed);
+}
+
+void stopMotors() {
+  setMotor(motorL1, motorL2, pwmChannelL, 0);
+  setMotor(motorR1, motorR2, pwmChannelR, 0);
+}
+
+void loop() {
+
+  moveForward(70);
+  delay(2000);
+
+  turnLeft(70);
+  delay(1000);
+
+  turnRight(70);
+  delay(1000);
+
+  moveBackward(70);
+  delay(2000);
+
+  stopMotors();
+  delay(2000);
+}
